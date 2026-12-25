@@ -15,64 +15,23 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useCart } from "../context/CartContext";
-import mazbootaThermometer from "../assets/ChatGPTImageMay12,2025,11_18_20PM.png";
-import mainThermoX from "../assets/mazbootaThermoXProduct.png";
-import mazbootaThermoX from "../assets/mazbootaThermoXProduct.png";
+import { isOutOfStock, NOTIFY_URL } from "../data/store";
+import { availableFirst } from "../data/products";
 
 const ProductsPage = () => {
   const { t, i18n } = useTranslation();
   const { addToCart } = useCart();
 
-  // Product data now comes from i18n translations
-  const products = [
-    {
-      id: 1,
-      productKey: "smartThermometerPro", // Key to identify product in i18n
-      name: t("productCatalog.smartThermometerPro.name"),
-      price: t("productCatalog.smartThermometerPro.price"),
-      priceValue: 975,
-      originalPrice: t("productCatalog.smartThermometerPro.originalPrice"),
-      rating: 4.9,
-      reviews: 127,
-      image: mazbootaThermoX,
-      badge: t("product.inStock"),
-      badgeColor: "bg-green-500",
-   features: [
-  t("product.overview.selfPoweredDetail.title"),
-  t("product.overview.realTimeMonitoringDetail.title"),
-  t("product.overview.safetyAlertsDetail.title"),
-  t("product.overview.showerTimerDetail.title"),
-
-],
-
-      
-      description: t("productCatalog.smartThermometerPro.description"),
-      shortDescription: t(
-        "productCatalog.smartThermometerPro.shortDescription"
-      ),
-    },
-    {
-      id: 2,
-      productKey: "smartThermoB", // Key to identify product in i18n
-      name: t("productCatalog.smartThermoB.name"),
-      price: t("productCatalog.smartThermoB.price"),
-      priceValue: 450,
-      originalPrice: t("productCatalog.smartThermoB.originalPrice"),
-      rating: 4.8,
-      reviews: 64,
-      image: mazbootaThermoX,
-      badge: t("product.comingSoon"),
-      badgeColor: "bg-gray-500",
-      features: [
-        t("product.overview.realTimeMonitoringDetail.title"),
-        t("product.overview.safetyAlertsDetail.title"),
-        t("product.overview.showerTimerDetail.title"),
-        t("product.overview.easyInstallationDetail.title"),
-      ],
-      description: t("productCatalog.smartThermoB.description"),
-      shortDescription: t("productCatalog.smartThermoB.shortDescription"),
-    },
-  ];
+  const products = availableFirst.map((item) => ({
+    ...item,
+    name: t(`productCatalog.${item.key}.name`),
+    priceValue: item.price,
+    badge: t(item.outOfStock ? "product.outOfStock" : "product.inStock"),
+    badgeColor: item.outOfStock ? "bg-gray-500" : "bg-green-500",
+    features: item.ownTexts
+      ? t(`productCatalog.${item.key}.points`, { returnObjects: true })
+      : item.highlights.map((h) => t(`product.overview.${h}.title`)),
+  }));
 
   const handleAddToCart = (product) => {
     addToCart(product);
@@ -168,19 +127,26 @@ const ProductsPage = () => {
       duration-300
     "
                         style={{
-                          backgroundImage: `url(${mainThermoX})`,
-                          //  backgroundSize: "60% auto",
+                          backgroundImage: `url(${product.image})`,
+                          ...(product.contain && {
+                            backgroundSize: "contain",
+                            backgroundRepeat: "no-repeat",
+                            backgroundColor: "#141519",
+                          }),
                         }}
                       ></div>
                     </div>
 
                     <CardContent className="p-6">
-                      <h3 className="text-xl font-bold text-mazboota-navy mb-2">
-                        {product.name}
+                      <h3 className="text-xl font-bold text-mazboota-navy mb-1">
+                        {t(`product.shortNames.${product.key}`)}
                       </h3>
+                      <p className="font-semibold text-primary mb-2">
+                        {t(`productCatalog.${product.key}.type`)}
+                      </p>
 
                       <p className="text-gray-600 mb-4">
-                        {/* {product.shortDescription} */}
+                        {t(`productCatalog.${product.key}.shortDescription`)}
                       </p>
 
                       <div className="space-y-2 mb-4">
@@ -195,35 +161,55 @@ const ProductsPage = () => {
                         ))}
                       </div>
 
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center space-x-2">
-                          <span className="text-2xl font-bold text-mazboota-navy">
-                            {product.price} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
-                          </span>
-                          {product.originalPrice && (
-                            <span className="text-lg text-gray-500 line-through">
-                              {product.originalPrice} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
+                      {product.price == null ? (
+                        <p className="text-lg font-semibold text-mazboota-navy mb-4">
+                          {t("product.priceSoon")}
+                        </p>
+                      ) : (
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-2xl font-bold text-mazboota-navy">
+                              {product.price} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
                             </span>
+                            {product.originalPrice && (
+                              <span className="text-lg text-gray-500 line-through">
+                                {product.originalPrice} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
+                              </span>
+                            )}
+                          </div>
+                          {product.originalPrice && (
+                            <Badge variant="destructive">
+                              {t("product.save")} {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
+                            </Badge>
                           )}
                         </div>
-                        {product.originalPrice && (
-                          <Badge variant="destructive">
-                            {t("product.save")} {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}%
-                          </Badge>
-                        )}
-                      </div>
+                      )}
 
                       <div className="flex space-x-2">
-                        <Button
-                          onClick={(e) => {
-                            e.preventDefault();
-                            handleAddToCart(product);
-                          }}
-                          className="flex-1 bg-primary hover:bg-primary/90 cursor-pointer"
-                        >
-                          <ShoppingCart className="h-4 w-4 mr-2" />
-                          {t("product.addToCart")}
-                        </Button>
+                        {isOutOfStock(product.id) ? (
+                          <Button
+                            onClick={(e) => {
+                              // the card is itself a link, so open the page here
+                              e.preventDefault();
+                              e.stopPropagation();
+                              window.open(NOTIFY_URL, "_blank", "noopener,noreferrer");
+                            }}
+                            className="flex-1 bg-primary hover:bg-primary/90 cursor-pointer"
+                          >
+                            {t("product.notifyMe")}
+                          </Button>
+                        ) : (
+                          <Button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleAddToCart(product);
+                            }}
+                            className="flex-1 bg-primary hover:bg-primary/90 cursor-pointer"
+                          >
+                            <ShoppingCart className="h-4 w-4 mr-2" />
+                            {t("product.addToCart")}
+                          </Button>
+                        )}
                         <Button
                           asChild
                           variant="outline"

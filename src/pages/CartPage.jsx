@@ -6,6 +6,8 @@ import { Trash2, Plus, Minus, ShoppingBag, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { useCart } from "../context/CartContext";
 import { useTranslation } from "react-i18next";
+import { DELIVERY_FEE } from "../data/store";
+import { findProduct } from "../data/products";
 
 const CartPage = () => {
   const { t, i18n } = useTranslation();
@@ -110,7 +112,7 @@ const CartPage = () => {
                             <img
                               src={item.image}
                               alt={item.name}
-                              className="w-20 h-20 md:w-24 md:h-24 object-cover rounded-lg"
+                              className={`w-20 h-20 md:w-24 md:h-24 rounded-lg ${findProduct(item.id)?.contain ? "object-contain bg-[#141519]" : "object-cover"}`}
                             />
                           ) : (
                             <div className="w-20 h-20 md:w-24 md:h-24 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center">
@@ -124,7 +126,6 @@ const CartPage = () => {
                           <h3 className="text-base md:text-lg font-semibold text-mazboota-navy truncate">
                             {item.name}
                           </h3>
-                          <p className="text-sm md:text-base text-gray-600">Smart Thermometer</p>
                           <div className="flex flex-wrap items-center gap-1 md:gap-2 mt-2">
                             <span className="text-lg md:text-2xl font-bold text-mazboota-navy">
                               {item.price} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
@@ -221,7 +222,7 @@ const CartPage = () => {
                 <div className="flex justify-between">
                   <span>{t("cart.tax")}</span>
                   <span className="font-semibold">
-                    {(100).toFixed(2)} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
+                    {DELIVERY_FEE.toFixed(2)} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
                   </span>
                 </div>
 
@@ -229,7 +230,7 @@ const CartPage = () => {
                   <div className="flex justify-between text-lg font-bold">
                     <span>{t("cart.total")}</span>
                     <span className="text-mazboota-navy">
-                      {(getTotalPrice() + 100).toFixed(2)} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
+                      {(getTotalPrice() + DELIVERY_FEE).toFixed(2)} {i18n.language === 'ar' ? 'ج.م' : 'EGP'}
                     </span>
                   </div>
                 </div>

@@ -1,0 +1,81 @@
+// Every product on the site comes from this list: home page, product list,
+// product page and cart. To add one:
+//   1. add an entry here (with its photos)
+//   2. add its texts under productCatalog.<key> in src/i18n.js, both languages
+import thermoPhoto from "../assets/mazbootaThermoXProduct.png";
+import bathroomPhoto from "../assets/mainThermoX4.png";
+import studioPhoto from "../assets/mainThermoX5.png";
+import installationDiagram from "../assets/installation-diagram.jpg";
+// Gas Guard One: real photos (front, box contents, angle, back label, battery cable, fitted in a heater)
+import ggHero from "../assets/gas-guard-hero.jpg";
+import ggFront from "../assets/gas-guard-front.jpg";
+import ggContents from "../assets/gas-guard-contents.png";
+import ggAngle from "../assets/gas-guard-angle.jpg";
+import ggBack from "../assets/gas-guard-back.png";
+import ggCable from "../assets/gas-guard-battery-cable.png";
+import ggInstalled from "../assets/gas-guard-installed.jpg";
+// Shock Guard: the piece alone (main), then fitted under a heater
+import insulatorMain from "../assets/shock-guard-main.jpg";
+import insulatorPhoto from "../assets/shock-guard.jpg";
+
+export const PRODUCTS = [
+  {
+    id: 1,
+    key: "smartThermometerPro",
+    price: 975,
+    originalPrice: 1500,
+    rating: 4.9,
+    reviews: 127,
+    battery: false,
+    outOfStock: true,
+    image: thermoPhoto,
+    images: [thermoPhoto, bathroomPhoto, studioPhoto, installationDiagram],
+    highlights: ["selfPoweredDetail", "realTimeMonitoringDetail", "safetyAlertsDetail", "showerTimerDetail"],
+  },
+  {
+    id: 2,
+    key: "smartThermoB",
+    price: 450,
+    originalPrice: 800,
+    rating: 4.8,
+    reviews: 64,
+    battery: true,
+    outOfStock: true,
+    image: thermoPhoto,
+    images: [thermoPhoto, bathroomPhoto, studioPhoto, installationDiagram],
+    highlights: ["realTimeMonitoringDetail", "safetyAlertsDetail", "showerTimerDetail", "easyInstallationDetail"],
+  },
+  {
+    id: 3,
+    key: "gasGuard",
+    // ownTexts: all page texts are under productCatalog.<key>
+    ownTexts: true,
+    price: 1700,
+    originalPrice: 2250,
+    battery: false,
+    outOfStock: false,
+    image: ggHero,
+    images: [ggHero, ggFront, ggContents, ggAngle, ggBack, ggCable, ggInstalled],
+    highlights: [],
+  },
+  {
+    id: 4,
+    key: "heaterInsulator",
+    ownTexts: true,
+    noWarranty: true, // remove once the warranty period is decided
+    price: 200,
+    originalPrice: 265,
+    battery: false,
+    outOfStock: false,
+    image: insulatorMain,
+    images: [insulatorMain, insulatorPhoto],
+    highlights: [],
+  },
+];
+
+export const availableFirst = [...PRODUCTS].sort((a, b) => a.outOfStock - b.outOfStock);
+
+export const findProduct = (id) => PRODUCTS.find((p) => String(p.id) === String(id));
+
+export const discountPercent = ({ price, originalPrice }) =>
+  price && originalPrice ? Math.round(((originalPrice - price) / originalPrice) * 100) : null;

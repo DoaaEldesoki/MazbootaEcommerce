@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import heroBg from "@/assets/Fontana-Lano-Digital-Smart-Chrome-Wall-Mounted-Contemporary-Shower-System-With-Water-Powered-LED-Lights.jpg";
+import { Badge } from "@/components/ui/badge";
+import { availableFirst, discountPercent } from "../data/products";
 import showerTemp from"@/assets/z-ww-b84DcnbG-XA-unsplash.jpg";
 import {
   Shield,
@@ -16,7 +17,8 @@ import {
 import { motion } from "framer-motion";
 
 const HomePage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const currency = i18n.language === "ar" ? "ج.م" : "EGP";
   const features = [
     {
       icon: <Thermometer className="h-8 w-8 text-primary" />,
@@ -51,95 +53,78 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-    <section
-  className=" relative min-h-screen flex items-center
-  bg-cover bg-no-repeat
-  lg:bg-[position:right_30%]
-  contrast-105 saturate-105
-"
-  style={{
-    backgroundImage: `url(${heroBg})`,
-  }}
->
-  {/* Brand overlay */}
-  <div className="absolute inset-0 bg-mazboota-navy/75"></div>
+      {/* First screen: what it is, what it costs, how to order */}
+      <section className="bg-white pt-6 pb-10 lg:pt-14 lg:pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h1 className="text-3xl lg:text-5xl font-bold text-mazboota-navy mb-3 leading-snug">
+            {t("home.hero.title")}
+          </h1>
+          <p className="text-base lg:text-xl text-gray-600 max-w-2xl mx-auto mb-6 leading-relaxed">
+            {t("home.hero.subtitle")}
+          </p>
 
-  <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-      
-      {/* LEFT CONTENT */}
-      <motion.div
-        initial={{ opacity: 0, x: -50 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.8 }}
-        className="text-white"
-      >
-        <h1 className="text-5xl lg:text-6xl font-bold mb-6 leading-tight">
-          {t("home.hero.title")}
-        </h1>
-
-        <p className="text-xl mb-8 text-gray-200 leading-relaxed">
-          {t("home.hero.subtitle")}
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4">
-          <Button
-            asChild
-            size="lg"
-            className="bg-primary hover:bg-primary/90 text-white"
-          >
-            <Link to="/products">
-              {t("home.hero.exploreProducts")}
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Link>
-          </Button>
-
-          <Button
-            asChild
-            variant="outline"
-            size="lg"
-            className="border-white text-sky-300 hover:bg-white hover:text-mazboota-navy"
-          >
-            <Link to="/about">
-              {t("home.hero.learnMore")}
-            </Link>
-          </Button>
-        </div>
-      </motion.div>
-
-      {/* RIGHT CARD */}
-      <motion.div
-        initial={{ opacity: 0, x: 50 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.8, delay: 0.2 }}
-        className="relative"
-      >
-        <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20">
-          <div className="text-center">
-            <div className="text-6xl font-bold text-primary mb-2">
-              150+
-            </div>
-
-            <div className="text-white text-lg">
-              {t("home.stats.familiesJoined")}
-            </div>
-
-            <div className="mt-6 p-4 bg-primary/20 rounded-lg">
-              {/* <div className="text-sm text-white">
-                {t("home.stats.comingSoon")}
-              </div> */}
-              <div className="text-2xl font-bold text-white mt-2">
-                {t("home.stats.getEarlyOff")}
-              </div>
-            </div>
+          <div className="flex flex-wrap justify-center gap-4 lg:gap-6">
+            {availableFirst.map((product) => (
+              <Card key={product.id} className="w-full sm:w-80 py-0 overflow-hidden text-start">
+                <CardContent className="p-3 sm:p-4 flex sm:flex-col gap-3 h-full">
+                  <Link to={`/product/${product.id}`} className="flex-shrink-0">
+                    <img
+                      src={product.image}
+                      alt={t(`product.shortNames.${product.key}`)}
+                      className={`w-28 h-28 sm:w-full sm:h-48 rounded-lg ${product.contain ? "object-contain bg-[#141519]" : "object-cover"}`}
+                    />
+                  </Link>
+                  <div className="flex-1 flex flex-col gap-1">
+                    <Badge className={`${product.outOfStock ? "bg-gray-500" : "bg-green-600"} text-white border-0`}>
+                      {t(product.outOfStock ? "product.outOfStock" : "product.inStock")}
+                    </Badge>
+                    <h2 className="font-bold text-mazboota-navy">
+                      {t(`product.shortNames.${product.key}`)}
+                    </h2>
+                    <p className="text-sm font-semibold text-primary">
+                      {t(`productCatalog.${product.key}.type`)}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      {product.ownTexts
+                        ? t(`productCatalog.${product.key}.cardLine`)
+                        : t(product.battery ? "product.battery" : "product.noBattery")}
+                    </p>
+                    {product.price == null ? (
+                      <p className="font-semibold text-mazboota-navy">{t("product.priceSoon")}</p>
+                    ) : (
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <span className="text-2xl font-bold text-mazboota-navy">
+                        {product.price} {currency}
+                      </span>
+                      {product.originalPrice && (
+                        <>
+                        <span className="text-sm text-gray-500 line-through">
+                          {product.originalPrice} {currency}
+                        </span>
+                        <span className="text-sm font-medium text-red-600">
+                          {t("product.save")} <bdi>{discountPercent(product)}%</bdi>
+                        </span>
+                        </>
+                      )}
+                    </div>
+                    )}
+                    <Button
+                      asChild
+                      variant={product.outOfStock ? "outline" : "default"}
+                      className={`mt-auto h-11 ${product.outOfStock ? "border-primary text-primary" : "bg-primary hover:bg-primary/90 text-white"}`}
+                    >
+                      <Link to={`/product/${product.id}`}>
+                        {t(product.outOfStock ? "home.hero.details" : "home.hero.order")}
+                      </Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-        </div>
-      </motion.div>
 
-    </div>
-  </div>
-</section>
+        </div>
+      </section>
 
 
       {/* Features Section */}
@@ -241,7 +226,7 @@ const HomePage = () => {
   {/* Content */}
   <div className="relative text-center">
     <div className="text-8xl font-bold text-primary mb-4">
-      AI
+      °C
     </div>
 
     <h3 className="text-2xl font-bold text-mazboota-navy mb-4">

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import {
   ShoppingCart,
   CheckCircle,
   Play,
-  Award,
   ArrowLeft,
 } from "lucide-react";
 import {
@@ -25,12 +24,8 @@ import {
 
 import { motion } from "framer-motion";
 import { useCart } from "../context/CartContext";
-// import mazbootaThermoX from "../assets/mainThermoX.png";
-import mazbootaThermoX3 from "../assets/mainThermoX3.png";
-import mazbootaThermoX4 from "../assets/mainThermoX4.png";
-import mazbootaThermoX5 from "../assets/mainThermoX5.png";
-import mazbootaThermoX6 from "../assets/mazbootaThermoXProduct.png";
-
+import { isOutOfStock, NOTIFY_URL } from "../data/store";
+import { findProduct, discountPercent } from "../data/products";
 import installationDiagram from "../assets/installation-diagram.jpg";
 
 const ProductDetailPage = () => {
@@ -39,38 +34,59 @@ const ProductDetailPage = () => {
 
   const { id } = useParams();
   const navigate = useNavigate();
-  const { addToCart } = useCart();
+  const { items, addToCart, updateQuantity } = useCart();
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const buyBoxRef = useRef(null);
+  const [showBuyBar, setShowBuyBar] = useState(false);
 
-  // Get product data from translations based on ID
-  // In a real app, you would map the ID to the correct product key
-  const productKeyMap = {
-    1: "smartThermometerPro",
-    2: "smartThermoB",
-  };
-  const productKey = productKeyMap[parseInt(id) || 1] || "smartThermometerPro";
+  // Show the fixed buy bar on phones while the main buttons are off screen
+  useEffect(() => {
+    const update = () => {
+      const box = buyBoxRef.current?.getBoundingClientRect();
+      const footer = document.querySelector("footer")?.getBoundingClientRect();
+      const footerVisible = footer && footer.top < window.innerHeight;
+      setShowBuyBar(
+        !!box && (box.bottom < 64 || box.top > window.innerHeight) && !footerVisible,
+      );
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [id]);
 
-  // Product specifications mappings for different products
-  const priceValueMap = {
-    1: 975,
-    2: 450,
-  };
-  const ratingsMap = {
-    1: { rating: 4.9, reviews: 127 },
-    2: { rating: 4.8, reviews: 64 },
-  };
+  const item = findProduct(id);
 
-  // Product data now comes from i18n translations
+  if (!item) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
+        <h1 className="text-3xl font-bold text-mazboota-navy mb-6">
+          {t("product.notFound")}
+        </h1>
+        <Button asChild size="lg" className="bg-primary hover:bg-primary/90">
+          <Link to="/products">{t("product.backToProducts")}</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const productKey = item.key;
+  const hasOwnTexts = Boolean(item.ownTexts);
+  // Texts that belong to this product only (used for non-thermometer products)
+  const own = hasOwnTexts ? t(`productCatalog.${productKey}`, { returnObjects: true }) : null;
   const product = {
-    id: parseInt(id) || 1,
+    id: item.id,
     name: t(`productCatalog.${productKey}.name`),
-    price: t(`productCatalog.${productKey}.price`),
-    image: mazbootaThermoX6, // ✅ thumbnail for cart
-    priceValue: priceValueMap[parseInt(id) || 1],
-    originalPrice: t(`productCatalog.${productKey}.originalPrice`),
-    rating: ratingsMap[parseInt(id) || 1].rating,
-    reviews: ratingsMap[parseInt(id) || 1].reviews,
+    price: item.price,
+    image: item.image, // thumbnail for cart
+    priceValue: item.price,
+    originalPrice: item.originalPrice,
+    rating: item.rating,
+    reviews: item.reviews,
     inStock: true,
     description: t(`productCatalog.${productKey}.description`),
     shortDescription: t(`productCatalog.${productKey}.shortDescription`),
@@ -83,7 +99,7 @@ const ProductDetailPage = () => {
 
     specifications: {
       [t("product.specifications.powerSource")]: 
-        parseInt(id) === 2 
+        item.battery
           ? t("product.specifications.powerSourceBatteryValue")
           : t("product.specifications.powerSourceValue"),
 
@@ -128,17 +144,11 @@ const ProductDetailPage = () => {
       ),
     },
 
-    images: [
-      mazbootaThermoX6,
-
-      mazbootaThermoX4,
-      mazbootaThermoX5,
-      installationDiagram,
-    ],
+    images: item.images,
     videos: [
       {
         title: "Product Overview",
-        thumbnail: mazbootaThermoX6,
+        thumbnail: item.image,
         duration: "2:30",
       },
       {
@@ -166,7 +176,7 @@ const ProductDetailPage = () => {
       </div>,
       {
         duration: 3000,
-        position: "bottom-right",
+        position: "top-center",
         style: {
           background: "#0284c7",
           border: "1px solid #0369a1",
@@ -176,10 +186,34 @@ const ProductDetailPage = () => {
     );
   };
 
+  // Ordering again from this page must not double what is already in the cart
+  const handleBuyNow = () => {
+    const inCart = items.find((item) => item.id === product.id);
+    if (inCart) {
+      updateQuantity(product.id, Math.max(inCart.quantity, quantity));
+    } else {
+      for (let i = 0; i < quantity; i++) addToCart(product);
+    }
+    navigate("/checkout");
+  };
+
+  const currency = i18n.language === "ar" ? "ج.م" : "EGP";
+  const outOfStock = isOutOfStock(id);
+  const highlights = hasOwnTexts
+    ? [
+        ...[Shield, Zap, Settings].map((Icon, i) => [Icon, own.points[i]]),
+        ...(item.noWarranty ? [] : [[Shield, t("product.warranty")]]),
+      ]
+    : [
+        [Zap, t(item.battery ? "product.battery" : "product.noBattery")],
+        [Settings, t("product.noTools")],
+        [Shield, t("product.warranty")],
+      ];
+  const priceText =
+    product.price == null ? t("product.priceSoon") : `${product.price} ${currency}`;
+
   // Dynamic benefits based on product ID
   const getProductBenefits = () => {
-    const productId = parseInt(id) || 1;
-    
     // Base benefits (common to all products)
     const baseBenefits = [
       {
@@ -215,14 +249,13 @@ const ProductDetailPage = () => {
     ];
 
     // Add product-specific first benefit
-    if (productId === 2) {
+    if (item.battery) {
       // Thermo-B: Battery powered
       return [
         {
           icon: <Zap className="h-6 w-6 text-primary" />,
-          title: "9V Battery Powered",
-          description:
-            "Reliable 9V battery power for stable and dependable operation with low power consumption and extended runtime.",
+          title: t("product.battery"),
+          description: t("product.batteryDescription"),
         },
         ...baseBenefits,
       ];
@@ -239,14 +272,27 @@ const ProductDetailPage = () => {
     }
   };
 
-  const benefits = getProductBenefits();
+  const benefits = hasOwnTexts
+    ? own.features.map((f, i) => {
+        const Icon = [Zap, Monitor, Shield, Clock][i] ?? Shield;
+        return { ...f, icon: <Icon className="h-6 w-6 text-primary" /> };
+      })
+    : getProductBenefits();
+  const benefitList = hasOwnTexts ? own.benefits : product.features;
+  const specifications = hasOwnTexts ? Object.fromEntries(own.specs) : product.specifications;
+  const steps = hasOwnTexts
+    ? own.steps
+    : [1, 2, 3, 4, 5].map((n) => ({
+        title: t(`product.installation.step${n}.title`),
+        description: t(`product.installation.step${n}.description`),
+      }));
 
   return (
     <div className="min-h-screen">
       {/* Breadcrumb */}
-      <div className="bg-gray-50 py-4">
+      <div className="hidden md:block bg-gray-50 py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
+          <div className="flex items-center gap-2 text-sm text-gray-600">
             <Link to="/" className="hover:text-primary">
               {t("nav.home")}
             </Link>
@@ -262,144 +308,158 @@ const ProductDetailPage = () => {
         </div>
       </div>
 
-      {/* Hero Section */}
-      <section className="relative py-12 bg-gradient-to-br from-mazboota-navy to-primary">
-        <div className="absolute inset-0 bg-black/20"></div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Link
-            to="/products"
-            className="inline-flex items-center text-white hover:text-primary mb-6"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            {t("product.backToProducts")}
-          </Link>
+      {/* Photo and buy box */}
+      <section className="bg-white py-4 lg:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-12 items-start">
+          <div>
+            <img
+              src={product.images[selectedImage] ?? product.images[0]}
+              alt={product.name}
+              className={`w-full max-w-md mx-auto rounded-2xl ${item.contain ? "h-80 sm:h-[28rem] lg:h-[34rem] object-contain bg-[#141519]" : "h-64 sm:h-96 lg:h-auto object-cover bg-gray-100"}`}
+            />
+            <div className="flex justify-center mt-3 gap-2">
+              {product.images.length > 1 && product.images.map((image, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => setSelectedImage(index)}
+                  aria-label={`${t("product.photo")} ${index + 1}`}
+                  className={`w-14 h-14 rounded-lg overflow-hidden border-2 ${
+                    selectedImage === index ? "border-primary" : "border-gray-200"
+                  }`}
+                >
+                  <img src={image} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -50 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8 }}
-            >
-              <div className="relative">
-                <img
-                  src={product.images[selectedImage]}
-                  alt={product.name}
-                  className="w-full max-w-md mx-auto rounded-2xl shadow-2xl"
-                />
-                <div className="flex justify-center mt-4 space-x-2">
-                  {product.images.map((image, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setSelectedImage(index)}
-                      className={`w-16 h-16 rounded-lg overflow-hidden border-2 ${
-                        selectedImage === index
-                          ? "border-primary"
-                          : "border-white/30"
-                      }`}
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <Badge className={`${outOfStock ? "bg-gray-500" : "bg-green-600"} text-white border-0`}>
+                {outOfStock ? t("product.outOfStock") : t("product.inStock")}
+              </Badge>
+            </div>
+
+            <h1 className="text-3xl lg:text-4xl font-bold text-mazboota-navy mb-1 leading-snug">
+              {t(`product.shortNames.${productKey}`)}
+            </h1>
+            <p className="text-lg font-semibold text-primary mb-3">
+              {t(`productCatalog.${productKey}.type`)}
+            </p>
+            <p className="text-gray-700 leading-relaxed mb-4">
+              {product.description}
+            </p>
+
+            {product.price == null ? (
+              <p className="text-2xl font-bold text-mazboota-navy mb-4">{priceText}</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="text-3xl font-bold text-mazboota-navy">
+                    {product.price} {currency}
+                  </span>
+                  {product.originalPrice && (
+                    <>
+                      <span className="text-lg text-gray-500 line-through">
+                        {product.originalPrice} {currency}
+                      </span>
+                      <Badge variant="destructive">
+                        {t("product.save")}{" "}
+                        <bdi>
+                          {discountPercent(product)}%
+                        </bdi>
+                      </Badge>
+                    </>
+                  )}
+                </div>
+              </>
+            )}
+
+            <ul className="space-y-2 mb-5">
+              {highlights.map(([Icon, label]) => (
+                <li key={label} className="flex items-center gap-3 text-gray-700">
+                  <Icon className="h-5 w-5 text-primary flex-shrink-0" />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div ref={buyBoxRef}>
+              {outOfStock ? (
+                <Button asChild size="lg" className="w-full h-12 text-base bg-primary hover:bg-primary/90 text-white">
+                  <a href={NOTIFY_URL} target="_blank" rel="noopener noreferrer">
+                    {t("product.notifyMe")}
+                  </a>
+                </Button>
+              ) : (
+                <>
+                  <label className="flex items-center gap-2 mb-3 text-gray-700">
+                    {t("product.quantity")}
+                    <select
+                      value={quantity}
+                      onChange={(e) => setQuantity(parseInt(e.target.value))}
+                      className="border border-gray-300 rounded-md px-3 py-2 bg-white"
                     >
-                      <img
-                        src={image}
-                        alt={`View ${index + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
+                      {[1, 2, 3, 4, 5].map((num) => (
+                        <option key={num} value={num}>
+                          {num}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Button
+                      onClick={handleBuyNow}
+                      size="lg"
+                      className="sm:flex-1 h-12 text-base bg-primary hover:bg-primary/90 text-white"
+                    >
+                      {t("product.buyNow")}
+                    </Button>
+                    <Button
+                      onClick={handleAddToCart}
+                      size="lg"
+                      variant="outline"
+                      className="sm:flex-1 h-12 text-base border-primary text-primary"
+                    >
+                      <ShoppingCart className="h-5 w-5" />
+                      {t("product.addToCart")}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {hasOwnTexts && (
+              <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 leading-relaxed">
+                {own.safetyNote}
               </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="text-white"
-            >
-              <div className="flex items-center space-x-2 mb-4">
-                {product.inStock && (
-                  <Badge className={`${parseInt(id) === 2 ? "bg-gray-500" : "bg-green-500"} text-white border-0`}>
-                    {parseInt(id) === 2 ? t("product.comingSoon") : t("product.inStock")}
-                  </Badge>
-                )}
-              </div>
-
-              <h1 className="text-4xl lg:text-5xl font-bold mb-4">
-                {product.name}
-              </h1>
-
-              <p className="text-xl mb-6 text-gray-200 leading-relaxed">
-                {product.description}
-              </p>
-
-              <div className="flex items-center space-x-4 mb-8">
-                <span className="text-4xl font-bold text-primary">
-                  {product.price} {i18n.language === "ar" ? "ج.م" : "EGP"}
-                </span>
-                {product.originalPrice && (
-                  <>
-                    <span className="text-2xl text-gray-800 line-through">
-                      {product.originalPrice}{" "}
-                      {i18n.language === "ar" ? "ج.م" : "EGP"}
-                    </span>
-                    <Badge variant="destructive">
-                      {t("product.save")}{" "}
-                      {Math.round(
-                        ((product.originalPrice - product.price) /
-                          product.originalPrice) *
-                          100,
-                      )}
-                      %
-                    </Badge>
-                  </>
-                )}
-              </div>
-
-              <div className="flex items-center space-x-4 mb-8">
-                <div className="flex items-center space-x-2">
-                  <label className="text-white">{t("product.quantity")}</label>
-                  <select
-                    value={quantity}
-                    onChange={(e) => setQuantity(parseInt(e.target.value))}
-                    className="bg-white/10 border border-white/30 rounded px-3 py-2 text-white"
-                  >
-                    {[1, 2, 3, 4, 5].map((num) => (
-                      <option key={num} value={num} className="text-black">
-                        {num}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Button
-                  onClick={handleAddToCart}
-                  size="lg"
-                  className="bg-primary hover:bg-primary/90 text-white flex-1"
-                >
-                  <ShoppingCart className="h-5 w-5 mr-2" />
-                  {t("product.addToCart")}
-                </Button>
-                <Button
-                  onClick={() => {
-                    handleAddToCart();
-                    navigate("/checkout");
-                  }}
-                  variant="outline"
-                  size="lg"
-                  className="border-[#27aae1] text-[#27aae1] hover:bg-[#27aae1] hover:text-white flex-1"
-                >
-                  {t("product.buyNow")}
-                </Button>
-              </div>
-            </motion.div>
+            )}
           </div>
         </div>
       </section>
 
+      {showBuyBar && !outOfStock && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 shadow-lg px-4 py-3 flex items-center gap-4">
+          <div>
+            <div className="text-lg font-bold text-mazboota-navy">
+              {product.price} {currency}
+            </div>
+          </div>
+          <Button
+            onClick={handleBuyNow}
+            size="lg"
+            className="flex-1 h-12 text-base bg-primary hover:bg-primary/90 text-white"
+          >
+            {t("product.buyNow")}
+          </Button>
+        </div>
+      )}
+
       {/* Product Details Tabs */}
-      <section className="py-20 bg-white">
+      <section className="py-10 lg:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Tabs defaultValue="overview" className="w-full">
+          <Tabs dir={i18n.dir()} defaultValue="overview" className="w-full">
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="overview">
                 {t("product.tabs.overview")}
@@ -427,14 +487,10 @@ const ProductDetailPage = () => {
                   </h3>
 
                   <div className="space-y-4">
-                    {product.features.map((feature, index) => (
+                    {benefitList.map((feature, index) => (
                       <div
                         key={index}
-                        className={`flex items-center ${
-                          i18n.language === "ar"
-                            ? "flex-row-reverse space-x-reverse space-x-3"
-                            : "space-x-3"
-                        }`}
+                        className="flex items-center gap-3"
                       >
                         <CheckCircle className="h-5 w-5 text-primary flex-shrink-0" />
                         <span className="text-gray-700">{feature}</span>
@@ -455,11 +511,7 @@ const ProductDetailPage = () => {
                     {benefits.map((benefit, index) => (
                       <div
                         key={index}
-                        className={`flex items-start ${
-                          i18n.language === "ar"
-                            ? "flex-row-reverse space-x-reverse space-x-4"
-                            : "space-x-4"
-                        }`}
+                        className="flex items-start gap-4"
                       >
                         <div className="flex-shrink-0">{benefit.icon}</div>
                         <div>
@@ -492,7 +544,7 @@ const ProductDetailPage = () => {
                       {t("product.specifications.title")}
                     </h3>
                     <div className="space-y-3">
-                      {Object.entries(product.specifications).map(
+                      {Object.entries(specifications).map(
                         ([key, value]) => (
                           <div
                             key={key}
@@ -509,32 +561,21 @@ const ProductDetailPage = () => {
                   </CardContent>
                 </Card>
 
+                                {!item.noWarranty && (
                 <div className="space-y-6">
-                  <Card>
-                    <CardContent className="p-6 text-center">
-                      <Award className="h-12 w-12 text-primary mx-auto mb-4" />
-                      <h4 className="font-bold text-mazboota-navy mb-2">
-                        Certified Quality
-                      </h4>
-                      {/* <p className="text-gray-600">
-                        NSF, UL Listed, and FCC approved for safety and
-                        reliability.
-                      </p> */}
-                    </CardContent>
-                  </Card>
-
                   <Card>
                     <CardContent className="p-6 text-center">
                       <Clock className="h-12 w-12 text-primary mx-auto mb-4" />
                       <h4 className="font-bold text-mazboota-navy mb-2">
-                        1-Year Warranty
+                        {t("product.warranty")}
                       </h4>
                       <p className="text-gray-600">
-                        Comprehensive warranty coverage for peace of mind.
+                        {t("product.warrantyText")}
                       </p>
                     </CardContent>
                   </Card>
                 </div>
+                )}
               </div>
             </TabsContent>
 
@@ -546,36 +587,34 @@ const ProductDetailPage = () => {
                       {t("product.installation.title")}
                     </h3>
                     <p className="text-gray-600 mb-6">
-                      {t("product.installation.subtitle")}
+                      {hasOwnTexts ? own.installSubtitle : t("product.installation.subtitle")}
                     </p>
                     <div className="space-y-6">
-                      {[1, 2, 3, 4, 5].map((step) => (
-                        <div key={step} className="flex items-start">
-                          <div className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-bold ltr:mr-4 rtl:ml-6">
-                            {step}
+                      {steps.map((step, index) => (
+                        <div key={step.title} className="flex items-start gap-4">
+                          <div className="w-8 h-8 flex-shrink-0 bg-primary text-white rounded-full flex items-center justify-center font-bold">
+                            {index + 1}
                           </div>
                           <div>
                             <h4 className="font-semibold text-mazboota-navy mb-1">
-                              {t(`product.installation.step${step}.title`)}
+                              {step.title}
                             </h4>
-                            <p className="text-gray-600">
-                              {t(
-                                `product.installation.step${step}.description`,
-                              )}
-                            </p>
+                            <p className="text-gray-600">{step.description}</p>
                           </div>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div>
-                    <img
-                      src={installationDiagram}
-                      alt="Installation Diagram"
-                      className="w-full rounded-lg shadow-lg"
-                    />
-                  </div>
+                  {!hasOwnTexts && (
+                    <div>
+                      <img
+                        src={installationDiagram}
+                        alt="Installation Diagram"
+                        className="w-full rounded-lg shadow-lg"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             </TabsContent>
@@ -680,20 +719,28 @@ const ProductDetailPage = () => {
       <section className="py-20 bg-primary">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-4xl font-bold text-white mb-6">
-            {t("product.cta.title")}
+            {hasOwnTexts ? own.ctaTitle : t("product.cta.title")}
           </h2>
           <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto">
-            {t("product.cta.subtitle")}
+            {hasOwnTexts ? own.ctaSubtitle : t("product.cta.subtitle")}
           </p>
-          <Button
-            onClick={handleAddToCart}
-            size="lg"
-            className="bg-white text-primary hover:bg-gray-100"
-          >
-            <ShoppingCart className="h-5 w-5 mr-2" />
-            {t("product.cta.orderNow")} - {product.price}{" "}
-            {i18n.language === "ar" ? "ج.م" : "EGP"}
-          </Button>
+          {isOutOfStock(id) ? (
+            <Button asChild size="lg" className="bg-white text-primary hover:bg-gray-100">
+              <a href={NOTIFY_URL} target="_blank" rel="noopener noreferrer">
+                {t("product.notifyMe")}
+              </a>
+            </Button>
+          ) : (
+            <Button
+              onClick={handleAddToCart}
+              size="lg"
+              className="bg-white text-primary hover:bg-gray-100"
+            >
+              <ShoppingCart className="h-5 w-5 mr-2" />
+              {t("product.cta.orderNow")} - {product.price}{" "}
+              {i18n.language === "ar" ? "ج.م" : "EGP"}
+            </Button>
+          )}
         </div>
       </section>
     </div>

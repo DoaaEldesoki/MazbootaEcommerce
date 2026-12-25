@@ -38,7 +38,7 @@ function App() {
         <ScrollTop />
         <div className="min-h-screen bg-background">
           <Navbar />
-          <main>
+          <main className="overflow-x-clip">
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />

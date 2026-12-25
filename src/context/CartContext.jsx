@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import { isOutOfStock } from '../data/store';
 
 const CartContext = createContext();
 
@@ -54,7 +55,7 @@ const initializeCart = () => {
     const savedCart = localStorage.getItem('cart');
     if (savedCart) {
       const cartItems = JSON.parse(savedCart);
-      return { items: cartItems };
+      return { items: cartItems.filter(item => !isOutOfStock(item.id)) };
     }
   } catch (error) {
     console.error('Error loading cart from localStorage:', error);
@@ -71,6 +72,7 @@ export const CartProvider = ({ children }) => {
   }, [state.items]);
 
   const addToCart = (product) => {
+    if (isOutOfStock(product.id)) return;
     dispatch({ type: 'ADD_TO_CART', payload: product });
   };
 
