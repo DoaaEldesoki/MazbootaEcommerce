@@ -18,6 +18,37 @@ import ggInstalled from "../assets/gas-guard-installed.jpg";
 import insulatorMain from "../assets/shock-guard-main.jpg";
 import insulatorPhoto from "../assets/shock-guard.jpg";
 
+// Small versions for the gallery strip under the product photo
+import thermoPhotoThumb from "../assets/thumbs/mazbootaThermoXProduct.jpg";
+import bathroomPhotoThumb from "../assets/thumbs/mainThermoX4.jpg";
+import studioPhotoThumb from "../assets/thumbs/mainThermoX5.jpg";
+import installationDiagramThumb from "../assets/thumbs/installation-diagram.jpg";
+import ggHeroThumb from "../assets/thumbs/gas-guard-hero.jpg";
+import ggFrontThumb from "../assets/thumbs/gas-guard-front.jpg";
+import ggContentsThumb from "../assets/thumbs/gas-guard-contents.jpg";
+import ggAngleThumb from "../assets/thumbs/gas-guard-angle.jpg";
+import ggBackThumb from "../assets/thumbs/gas-guard-back.jpg";
+import ggCableThumb from "../assets/thumbs/gas-guard-battery-cable.jpg";
+import ggInstalledThumb from "../assets/thumbs/gas-guard-installed.jpg";
+import insulatorMainThumb from "../assets/thumbs/shock-guard-main.jpg";
+import insulatorPhotoThumb from "../assets/thumbs/shock-guard.jpg";
+const THUMBS = {
+  [thermoPhoto]: thermoPhotoThumb,
+  [bathroomPhoto]: bathroomPhotoThumb,
+  [studioPhoto]: studioPhotoThumb,
+  [installationDiagram]: installationDiagramThumb,
+  [ggHero]: ggHeroThumb,
+  [ggFront]: ggFrontThumb,
+  [ggContents]: ggContentsThumb,
+  [ggAngle]: ggAngleThumb,
+  [ggBack]: ggBackThumb,
+  [ggCable]: ggCableThumb,
+  [ggInstalled]: ggInstalledThumb,
+  [insulatorMain]: insulatorMainThumb,
+  [insulatorPhoto]: insulatorPhotoThumb,
+};
+export const thumbOf = (src) => THUMBS[src] ?? src;
+
 export const PRODUCTS = [
   {
     id: 1,

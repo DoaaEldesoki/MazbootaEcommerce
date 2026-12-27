@@ -25,7 +25,7 @@ import {
 import { motion } from "framer-motion";
 import { useCart } from "../context/CartContext";
 import { isOutOfStock, NOTIFY_URL } from "../data/store";
-import { findProduct, discountPercent } from "../data/products";
+import { findProduct, discountPercent, thumbOf } from "../data/products";
 import installationDiagram from "../assets/installation-diagram.jpg";
 
 const ProductDetailPage = () => {
@@ -314,6 +314,9 @@ const ProductDetailPage = () => {
           <div>
             <img
               src={product.images[selectedImage] ?? product.images[0]}
+              fetchPriority="high"
+              // once the first photo is in, fetch the rest so switching is instant
+              onLoad={() => product.images.forEach((src) => { new Image().src = src; })}
               alt={product.name}
               className={`w-full max-w-md mx-auto rounded-2xl ${item.contain ? "h-80 sm:h-[28rem] lg:h-[34rem] object-contain bg-[#141519]" : "h-64 sm:h-96 lg:h-auto object-cover bg-gray-100"}`}
             />
@@ -328,7 +331,7 @@ const ProductDetailPage = () => {
                     selectedImage === index ? "border-primary" : "border-gray-200"
                   }`}
                 >
-                  <img loading="lazy" decoding="async" src={image} alt="" className="w-full h-full object-cover" />
+                  <img decoding="async" src={thumbOf(image)} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
