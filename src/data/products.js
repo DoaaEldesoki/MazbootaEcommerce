@@ -2,17 +2,17 @@
 // product page and cart. To add one:
 //   1. add an entry here (with its photos)
 //   2. add its texts under productCatalog.<key> in src/i18n.js, both languages
-import thermoPhoto from "../assets/mazbootaThermoXProduct.png";
-import bathroomPhoto from "../assets/mainThermoX4.png";
-import studioPhoto from "../assets/mainThermoX5.png";
+import thermoPhoto from "../assets/mazbootaThermoXProduct.jpg";
+import bathroomPhoto from "../assets/mainThermoX4.jpg";
+import studioPhoto from "../assets/mainThermoX5.jpg";
 import installationDiagram from "../assets/installation-diagram.jpg";
 // Gas Guard One: real photos (front, box contents, angle, back label, battery cable, fitted in a heater)
 import ggHero from "../assets/gas-guard-hero.jpg";
 import ggFront from "../assets/gas-guard-front.jpg";
-import ggContents from "../assets/gas-guard-contents.png";
+import ggContents from "../assets/gas-guard-contents.jpg";
 import ggAngle from "../assets/gas-guard-angle.jpg";
-import ggBack from "../assets/gas-guard-back.png";
-import ggCable from "../assets/gas-guard-battery-cable.png";
+import ggBack from "../assets/gas-guard-back.jpg";
+import ggCable from "../assets/gas-guard-battery-cable.jpg";
 import ggInstalled from "../assets/gas-guard-installed.jpg";
 // Shock Guard: the piece alone (main), then fitted under a heater
 import insulatorMain from "../assets/shock-guard-main.jpg";

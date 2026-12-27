@@ -328,7 +328,7 @@ const ProductDetailPage = () => {
                     selectedImage === index ? "border-primary" : "border-gray-200"
                   }`}
                 >
-                  <img src={image} alt="" className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={image} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -609,7 +609,7 @@ const ProductDetailPage = () => {
                   {!hasOwnTexts && (
                     <div>
                       <img
-                        src={installationDiagram}
+                        loading="lazy" decoding="async" src={installationDiagram}
                         alt="Installation Diagram"
                         className="w-full rounded-lg shadow-lg"
                       />
@@ -687,7 +687,7 @@ const ProductDetailPage = () => {
               >
                 <div className="relative">
                   <img
-                    src={video.thumbnail}
+                    loading="lazy" decoding="async" src={video.thumbnail}
                     alt={video.title}
                     className="w-full h-48 object-cover"
                   />

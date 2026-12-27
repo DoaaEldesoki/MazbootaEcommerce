@@ -110,7 +110,7 @@ const CartPage = () => {
                         <div className="flex-shrink-0">
                           {item.image ? (
                             <img
-                              src={item.image}
+                              loading="lazy" decoding="async" src={item.image}
                               alt={item.name}
                               className={`w-20 h-20 md:w-24 md:h-24 rounded-lg ${findProduct(item.id)?.contain ? "object-contain bg-[#141519]" : "object-cover"}`}
                             />

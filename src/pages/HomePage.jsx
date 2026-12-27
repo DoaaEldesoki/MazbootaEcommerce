@@ -69,7 +69,7 @@ const HomePage = () => {
                 <CardContent className="p-3 sm:p-4 flex sm:flex-col gap-3 h-full">
                   <Link to={`/product/${product.id}`} className="flex-shrink-0">
                     <img
-                      src={product.image}
+                      loading="lazy" decoding="async" src={product.image}
                       alt={t(`product.shortNames.${product.key}`)}
                       className={`w-28 h-28 sm:w-full sm:h-48 rounded-lg ${product.contain ? "object-contain bg-[#141519]" : "object-cover"}`}
                     />

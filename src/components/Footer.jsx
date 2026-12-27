@@ -22,7 +22,7 @@ const Footer = () => {
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
               <img
-                src={mazbootaLogo}
+                loading="lazy" decoding="async" src={mazbootaLogo}
                 alt="Mazboota Logo"
                 className="h-8 w-auto"
               />
