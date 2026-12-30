@@ -81,7 +81,7 @@ export const PRODUCTS = [
     key: "gasGuard",
     // ownTexts: all page texts are under productCatalog.<key>
     ownTexts: true,
-    price: 1700,
+    price: 1499,
     originalPrice: 2250,
     battery: false,
     outOfStock: false,
